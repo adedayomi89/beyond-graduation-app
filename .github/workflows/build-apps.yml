@@ -72,6 +72,7 @@ jobs:
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
           VERSION=$(node -p "require('../app.config.json').version")
+          chmod +x ./gradlew
           ./gradlew assembleRelease -PappVersionName=$VERSION -PappVersionCode=${{ github.run_number }} --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/BeyondGraduation-Android-$VERSION.apk"
           {
