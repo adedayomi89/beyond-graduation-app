@@ -51,11 +51,14 @@ jobs:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KS" ]; then echo "::error::The Android signing key is not saved in GitHub yet. Follow the 'Android signing key' step in the guide, then run this again."; exit 1; fi
-      - uses: android-actions/setup-android@v3
       - name: Install the Android build pieces
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          # GitHub's Ubuntu machines already include the Android tools; we only add the exact pieces we need.
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(command -v sdkmanager)"
+          echo "Using $SDKM (ANDROID_HOME=$ANDROID_HOME)"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
       - name: Write the app's name and address
         run: node scripts/make-android-strings.js
       - name: Build the Android file
