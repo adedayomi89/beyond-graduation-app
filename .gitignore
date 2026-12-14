@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.gradle/
+*.jks
+*.keystore
+android/app/src/main/res/values/strings.xml
+.DS_Store

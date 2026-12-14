@@ -1,0 +1,38 @@
+apply plugin: 'com.android.application'
+
+// Values handed in by the build (see .github/workflows/build-apps.yml)
+def appVersionName = project.findProperty('appVersionName') ?: '1.0.0'
+def appVersionCode = (project.findProperty('appVersionCode') ?: '1').toInteger()
+def keystorePath = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace = "academy.learnovia.beyondgraduation"
+    compileSdk = 36
+    defaultConfig {
+        applicationId "academy.learnovia.beyondgraduation"
+        minSdkVersion 23
+        targetSdkVersion 36
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) { signingConfig signingConfigs.release }
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Beyond Graduation</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  html,body{height:100%;margin:0;background:#241744;color:#F7E9CF;font-family:Calibri,Arial,sans-serif}
+  main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+  h1{font-family:Cambria,Georgia,serif;font-size:32px;margin:0 0 10px}
+  p{max-width:520px;line-height:1.5;font-size:17px;margin:6px 0}
+  button{margin-top:22px;background:#F29A48;color:#1E1830;border:0;border-radius:999px;padding:12px 28px;font:700 16px Calibri,Arial,sans-serif;cursor:pointer}
+</style></head><body><main>
+<h1>No signal right now</h1>
+<p>The first time the app opens, it needs the internet. After that, the road works even without signal.</p>
+<button id="r">Try again</button>
+</main><script>
+var to = new URLSearchParams(location.search).get('to');
+document.getElementById('r').onclick = function () { if (to) location.href = to; };
+</script></body></html>
