@@ -46,11 +46,22 @@ jobs:
           java-version: 21
       - name: Check the settings
         run: node scripts/check-config.js
-      - name: Check the signing key is saved
+      - name: Check the saved secrets
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          HUB: ${{ secrets.HUB_REPO_TOKEN }}
         run: |
-          if [ -z "$KS" ]; then echo "::error::The Android signing key is not saved in GitHub yet. Follow the 'Android signing key' step in the guide, then run this again."; exit 1; fi
+          if [ -z "$KS" ]; then echo "::error::The Android signing key is not saved in GitHub yet (see the guide)."; exit 1; fi
+          if [ -z "$HUB" ]; then echo "::error::The HUB_REPO_TOKEN secret is not saved yet. It lets this build read the Hub's files. See the guide, part C."; exit 1; fi
+      - name: Find the Hub's repository name
+        id: cfg
+        run: echo "hub=$(node -p "require('./app.config.json').hubRepo || 'adedayomi89/beyond-graduation-hub'")" >> "$GITHUB_OUTPUT"
+      - name: Get the Hub's files
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.cfg.outputs.hub }}
+          token: ${{ secrets.HUB_REPO_TOKEN }}
+          path: hub-src
       - name: Install the Android build pieces
         run: |
           # GitHub's Ubuntu machines already include the Android tools; we only add the exact pieces we need.
@@ -58,11 +69,19 @@ jobs:
           [ -x "$SDKM" ] || SDKM="$(command -v sdkmanager)"
           echo "Using $SDKM (ANDROID_HOME=$ANDROID_HOME)"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
-      - name: Write the app's name and address
-        run: node scripts/make-android-strings.js
+          "$SDKM" "platforms;android-37"
+      - name: Pack the Hub into the Android app
+        working-directory: mobile
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          npm ci
+          node ../scripts/prepare-mobile.js
+          npx cap add android
+          python3 ../scripts/patch-android.py
+          npx cap sync android
       - name: Build the Android file
-        working-directory: android
+        working-directory: mobile/android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -71,17 +90,10 @@ jobs:
         run: |
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-          VERSION=$(node -p "require('../app.config.json').version")
+          VERSION=$(node -p "require('../../app.config.json').version")
           chmod +x ./gradlew
-          ./gradlew assembleRelease -PappVersionName=$VERSION -PappVersionCode=${{ github.run_number }} --no-daemon
+          ./gradlew assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/BeyondGraduation-Android-$VERSION.apk"
-          {
-            echo "### Android signing fingerprint"
-            echo "Put this SHA-256 value into the Hub's web/.well-known/assetlinks.json (see the guide):"
-            echo '```'
-            keytool -list -v -keystore "$KEYSTORE_FILE" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | grep "SHA256:" | head -1 | sed 's/.*SHA256: *//'
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: android
