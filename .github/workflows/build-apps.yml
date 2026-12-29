@@ -64,12 +64,16 @@ jobs:
           path: hub-src
       - name: Install the Android build pieces
         run: |
-          # GitHub's Ubuntu machines already include the Android tools; we only add the exact pieces we need.
+          # GitHub's Ubuntu machines already include the Android tools; we only add the piece we need.
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM="$(command -v sdkmanager)"
           echo "Using $SDKM (ANDROID_HOME=$ANDROID_HOME)"
-          yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-37"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --list 2>/dev/null | grep -o "platforms;android-3[0-9][.0-9]*" | sort -u > "$RUNNER_TEMP/platforms.txt" || true
+          echo "Platforms the tools know about:"; cat "$RUNNER_TEMP/platforms.txt"
+          PKG=$(grep -E "^platforms;android-37(\.0)?$" "$RUNNER_TEMP/platforms.txt" | head -1)
+          if [ -n "$PKG" ]; then echo "Installing $PKG"; "$SDKM" "$PKG" || true; else echo "No exact match; Gradle will fetch what it needs."; fi
+          true
       - name: Pack the Hub into the Android app
         working-directory: mobile
         env:
